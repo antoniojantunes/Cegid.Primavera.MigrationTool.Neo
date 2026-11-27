@@ -1,0 +1,145 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{8B1F2A10-4C2E-4C77-9B1A-000000000001}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Interstellar.MigrationTool</RootNamespace>
+    <AssemblyName>Interstellar.MigrationTool</AssemblyName>
+    <TargetFrameworkVersion>v4.7.1</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+    <LangVersion>7.3</LangVersion>
+    <ApplicationIcon />
+    <PrimaveraApl Condition=" '$(PrimaveraApl)' == '' ">C:\Program Files\PRIMAVERA\SG100\APL\</PrimaveraApl>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+    <Prefer32Bit>false</Prefer32Bit>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- ===== Standard .NET references ===== -->
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+    <!-- DevExpress v21.2.3.0 (WinForms) from the Primavera SG100 APL folder. Override with /p:PrimaveraApl=<path>\ -->
+    <Reference Include="DevExpress.Data.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.Data.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.Data.Desktop.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.Data.Desktop.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.Printing.v21.2.Core, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.Printing.v21.2.Core.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.Utils.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.Utils.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.Images.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.Images.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraEditors.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraEditors.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraBars.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraBars.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraLayout.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraLayout.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraGrid.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraGrid.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraWizard.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraWizard.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="DevExpress.XtraTab.v21.2, Version=21.2.3.0, Culture=neutral, PublicKeyToken=b88d1754d700e49a">
+      <HintPath>$(PrimaveraApl)DevExpress.XtraTab.v21.2.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <!-- Primavera v10: carregadas em runtime da pasta APL (ver PrimaveraEnvironment) -->
+    <Reference Include="AdmBE100">
+      <HintPath>$(PrimaveraApl)AdmBE100.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AdmBS100">
+      <HintPath>$(PrimaveraApl)AdmBS100.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="AdmEngine100">
+      <HintPath>$(PrimaveraApl)AdmEngine100.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="StdBE100">
+      <HintPath>$(PrimaveraApl)StdBE100.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="StdPlatBS100">
+      <HintPath>$(PrimaveraApl)StdPlatBS100.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Models\ObservableModelBase.cs" />
+    <Compile Include="Models\ISelectableItem.cs" />
+    <Compile Include="Models\ICompanyScopedItem.cs" />
+    <Compile Include="Models\CompanyItem.cs" />
+    <Compile Include="Models\InstallationItem.cs" />
+    <Compile Include="Models\UserItem.cs" />
+    <Compile Include="Models\ReportItem.cs" />
+    <Compile Include="Models\AttachmentFolderItem.cs" />
+    <Compile Include="Models\SubscriptionItem.cs" />
+    <Compile Include="Services\MigrationDataService.cs" />
+    <Compile Include="Services\CompanyDependencyService.cs" />
+    <Compile Include="Services\MigrationSession.cs" />
+    <Compile Include="Services\PrimaveraEnvironment.cs" />
+    <Compile Include="Services\PrimaveraV10Service.cs" />
+    <Compile Include="Controls\ArtifactCardBase.cs" />
+    <Compile Include="Controls\SimpleListCard.cs" />
+    <Compile Include="Controls\ReportsCard.cs" />
+    <Compile Include="Controls\AttachmentsCard.cs" />
+    <Compile Include="WizardPages\AuthLocalPage.cs" />
+    <Compile Include="WizardPages\SubscricaoPage.cs" />
+    <Compile Include="WizardPages\ArtefactosPage.cs" />
+    <Compile Include="WizardPages\RevisaoPage.cs" />
+    <Compile Include="WizardPages\ExecutarPage.cs" />
+    <Compile Include="Forms\MainForm.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="App.config" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
