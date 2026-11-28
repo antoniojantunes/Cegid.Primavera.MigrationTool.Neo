@@ -67,12 +67,9 @@ namespace Interstellar.MigrationTool.WizardPages
             flow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             flow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60));
             flow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            flow.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // uma linha com toda a altura do cartão (senão cresce e corta)
             flow.Controls.Add(Block("ORIGEM", _lblOrigem, _lblOrigemDetalhe), 0, 0);
-            flow.Controls.Add(new Label
-            {
-                Text = "→", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
-                Font = new Font("Segoe UI", 20F), ForeColor = UiKit.Blue,
-            }, 1, 0);
+            flow.Controls.Add(new ArrowPanel { Dock = DockStyle.Fill, Margin = new Padding(0) }, 1, 0);
             flow.Controls.Add(Block("DESTINO (INTERSTELLAR)", _lblDestino, _lblDestinoDetalhe), 2, 0);
             var flowHost = new Panel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(0, 0, 0, 2), BackColor = Color.Silver };
             flowHost.Padding = new Padding(1);
@@ -215,6 +212,37 @@ namespace Interstellar.MigrationTool.WizardPages
                 return addr.Address == email && email.Substring(email.IndexOf('@')).Contains(".");
             }
             catch (FormatException) { return false; }
+        }
+
+        /// <summary>Seta origem → destino desenhada (não é texto), centrada na célula em largura e altura.</summary>
+        private class ArrowPanel : Panel
+        {
+            public ArrowPanel()
+            {
+                DoubleBuffered = true;
+                BackColor = Color.White;
+            }
+
+            protected override void OnResize(EventArgs e)
+            {
+                base.OnResize(e);
+                Invalidate();
+            }
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                base.OnPaint(e);
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                float cy = ClientSize.Height / 2f;
+                float length = Math.Min(34f, ClientSize.Width - 12f);
+                float x1 = (ClientSize.Width - length) / 2f, x2 = x1 + length;
+                using (var pen = new Pen(UiKit.Blue, 2f) { StartCap = System.Drawing.Drawing2D.LineCap.Round, EndCap = System.Drawing.Drawing2D.LineCap.Round })
+                {
+                    e.Graphics.DrawLine(pen, x1, cy, x2, cy);
+                    e.Graphics.DrawLine(pen, x2 - 7f, cy - 6f, x2, cy);
+                    e.Graphics.DrawLine(pen, x2 - 7f, cy + 6f, x2, cy);
+                }
+            }
         }
 
         private static Control Block(string caption, Label value, Label detail)
