@@ -4,6 +4,7 @@ using System.Windows.Forms;
 using DevExpress.XtraEditors;
 using DevExpress.XtraEditors.Controls;
 using DevExpress.XtraWizard;
+using Interstellar.MigrationTool.Controls;
 using Interstellar.MigrationTool.Services;
 
 namespace Interstellar.MigrationTool.WizardPages
@@ -21,6 +22,7 @@ namespace Interstellar.MigrationTool.WizardPages
         private TextEdit _txtUser, _txtPassword;
         private LabelControl _lblStatus;
         private SimpleButton _btnConfirm;
+        private CheckEdit _chkWinAuth;
 
         public AuthLocalPage(MigrationSession session)
         {
@@ -34,65 +36,75 @@ namespace Interstellar.MigrationTool.WizardPages
 
         private void BuildLayout()
         {
-            var grpInstance = new GroupControl { Dock = DockStyle.Top, Text = "Instância Primavera", Height = 100 };
-            var tbl1 = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3 };
-            for (int i = 0; i < 3; i++) tbl1.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / 3));
-
-            _cmbLine = new ComboBoxEdit { Dock = DockStyle.Fill };
+            // Instalação Primavera ---------------------------------------------------------
+            _cmbLine = new ComboBoxEdit();
             _cmbLine.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             foreach (var line in PrimaveraEnvironment.GetLines()) _cmbLine.Properties.Items.Add(line);
 
-            _cmbInstance = new ComboBoxEdit { Dock = DockStyle.Fill };
+            _cmbInstance = new ComboBoxEdit();
             _cmbInstance.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
             _cmbInstance.SelectedIndexChanged += (s, e) => _session.Instance = _cmbInstance.Text;
 
             _cmbLine.SelectedIndexChanged += (s, e) => LoadInstances();
             _cmbLine.SelectedIndex = 0;
 
-            _txtVersion = new TextEdit { Dock = DockStyle.Fill, ReadOnly = true, Text = _session.DetectedVersion };
+            _txtVersion = new TextEdit { ReadOnly = true, Text = _session.DetectedVersion };
 
-            tbl1.Controls.Add(LabeledField("Instância", _cmbInstance), 0, 0);
-            tbl1.Controls.Add(LabeledField("Linha de produto", _cmbLine), 1, 0);
-            tbl1.Controls.Add(LabeledField("Versão detectada", _txtVersion), 2, 0);
-            grpInstance.Controls.Add(tbl1);
+            var grpInstance = UiKit.Group("Instalação Primavera", 154);
+            grpInstance.Controls.Add(UiKit.Form(
+                ("Linha de produto", _cmbLine),
+                ("Instância", _cmbInstance),
+                ("Versão detectada", _txtVersion)));
 
-            var grpAuth = new GroupControl { Dock = DockStyle.Top, Text = "Autenticação standard", Height = 220 };
-
-            var pnlStandard = new PanelControl { Dock = DockStyle.Top, Height = 110, BorderStyle = BorderStyles.NoBorder };
-            _txtUser = new TextEdit { Dock = DockStyle.Top };
-            _txtPassword = new TextEdit { Dock = DockStyle.Top };
+            // Credenciais -------------------------------------------------------------------
+            _txtUser = new TextEdit();
+            _txtPassword = new TextEdit();
             _txtPassword.Properties.UseSystemPasswordChar = true;
             _txtPassword.KeyDown += (s, e) =>
             {
                 if (e.KeyCode == Keys.Enter) BtnConfirm_Click(s, EventArgs.Empty);
             };
-            pnlStandard.Controls.Add(LabeledField("Password", _txtPassword));
-            pnlStandard.Controls.Add(LabeledField("Utilizador", _txtUser));
 
-            var footer = new TableLayoutPanel { Dock = DockStyle.Bottom, Height = 36, ColumnCount = 2 };
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
-            _lblStatus = new LabelControl { Text = "● Não autenticado", Dock = DockStyle.Fill, AutoSizeMode = LabelAutoSizeMode.None, Appearance = { ForeColor = Color.Gray } };
-            _btnConfirm = new SimpleButton { Text = "Confirmar", Dock = DockStyle.Fill };
+            _lblStatus = new LabelControl
+            {
+                Text = "● Não autenticado",
+                Dock = DockStyle.Fill,
+                AutoSizeMode = LabelAutoSizeMode.None,
+                Appearance = { ForeColor = Color.Gray, TextOptions = { VAlignment = DevExpress.Utils.VertAlignment.Center } }
+            };
+            _btnConfirm = new SimpleButton { Text = "Confirmar", Dock = DockStyle.Right, Width = 120 };
             _btnConfirm.Click += BtnConfirm_Click;
-            footer.Controls.Add(_lblStatus, 0, 0);
-            footer.Controls.Add(_btnConfirm, 1, 0);
 
-            grpAuth.Controls.Add(footer);
-            grpAuth.Controls.Add(pnlStandard);
+            var statusRow = new Panel { Dock = DockStyle.Bottom, Height = 36, Padding = new Padding(6, 4, 6, 4) };
+            statusRow.Controls.Add(_lblStatus);
+            statusRow.Controls.Add(_btnConfirm);
 
+            // como no GotoPeople: "Usar Autenticação Windows" preenche o utilizador Windows e desactiva os campos
+            _chkWinAuth = new CheckEdit { Text = "Usar Autenticação Windows", Dock = DockStyle.Top, Margin = new Padding(0) };
+            _chkWinAuth.CheckedChanged += (s, e) => OnWindowsAuthChanged();
+            var winRow = new Panel { Dock = DockStyle.Top, Height = 28, Padding = new Padding(6, 4, 6, 0) };
+            winRow.Controls.Add(_chkWinAuth);
+
+            var grpAuth = UiKit.Group("Credenciais", 182);
+            grpAuth.Controls.Add(UiKit.Form(("Utilizador", _txtUser), ("Password", _txtPassword)));
+            grpAuth.Controls.Add(winRow);
+            grpAuth.Controls.Add(statusRow);
+
+            Padding = new Padding(8, 8, 8, 0);
             Controls.Add(grpAuth);
             Controls.Add(grpInstance);
         }
+        private bool WindowsAuth => _chkWinAuth != null && _chkWinAuth.Checked;
 
-        private static Panel LabeledField(string label, Control editor)
+        private void OnWindowsAuthChanged()
         {
-            var wrap = new Panel { Dock = DockStyle.Top, Height = 48, Padding = new Padding(6, 2, 6, 2) };
-            editor.Dock = DockStyle.Bottom;
-            var lbl = new LabelControl { Text = label, Dock = DockStyle.Top, Height = 16 };
-            wrap.Controls.Add(editor);
-            wrap.Controls.Add(lbl);
-            return wrap;
+            if (WindowsAuth)
+            {
+                _txtUser.Text = Environment.UserName;
+                _txtPassword.Text = string.Empty;
+            }
+            _txtUser.Enabled = !WindowsAuth;
+            _txtPassword.Enabled = !WindowsAuth;
         }
 
         private PrimaveraLineInfo SelectedLineInfo() => _cmbLine.SelectedItem as PrimaveraLineInfo;
@@ -112,16 +124,24 @@ namespace Interstellar.MigrationTool.WizardPages
             _lblStatus.Refresh();
         }
 
-        private void BtnConfirm_Click(object sender, EventArgs e)
-        {
-            string username = _txtUser.Text?.Trim();
-            string password = _txtPassword.Text ?? string.Empty;
+        /// <summary>Utilizador e password já preenchidos (permite autenticar automaticamente ao avançar).</summary>
+        public bool HasCredentials =>
+            WindowsAuth || (!string.IsNullOrWhiteSpace(_txtUser.Text) && !string.IsNullOrEmpty(_txtPassword.Text));
 
-            if (string.IsNullOrWhiteSpace(username))
+        private void BtnConfirm_Click(object sender, EventArgs e) => Authenticate();
+
+        /// <summary>Autentica na instalação Primavera e carrega os artefactos. Devolve true se ficou autenticado.</summary>
+        public bool Authenticate()
+        {
+            bool windows = WindowsAuth;
+            string username = windows ? Environment.UserName : _txtUser.Text?.Trim();
+            string password = windows ? string.Empty : _txtPassword.Text ?? string.Empty;
+
+            if (!windows && string.IsNullOrWhiteSpace(username))
             {
                 XtraMessageBox.Show("Indique o utilizador para continuar.", "Autenticação",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                return false;
             }
 
             _session.IsLocalAuthenticated = false;
@@ -134,7 +154,7 @@ namespace Interstellar.MigrationTool.WizardPages
             try
             {
                 SetStatus("● A autenticar…", Color.Gray);
-                var login = _session.Erp.Login(_session.Instance, _session.Line, username, password);
+                var login = _session.Erp.Login(_session.Instance, _session.Line, username, password, windows);
 
                 if (!login.IsSystemAdministrator)
                 {
@@ -143,7 +163,7 @@ namespace Interstellar.MigrationTool.WizardPages
                     XtraMessageBox.Show(
                         "O utilizador tem de ter o perfil Administrador de Sistema para aceder a todos os artefactos da instalação.",
                         "Perfil insuficiente", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
+                    return false;
                 }
 
                 _session.Erp.LoadArtifacts(_session.Data, text => SetStatus("● " + text, Color.Gray));
@@ -154,14 +174,16 @@ namespace Interstellar.MigrationTool.WizardPages
                 _session.DetectedVersion = PrimaveraEnvironment.GetVersionLabel();
                 _txtVersion.Text = _session.DetectedVersion;
 
-                SetStatus($"● Autenticado — {login.UserCode} · {_session.LocalProfile} · {_session.Instance} · " +
+                SetStatus($"● Autenticado{(windows ? " (Windows)" : string.Empty)} — {login.UserCode} · {_session.LocalProfile} · {_session.Instance} · " +
                           $"{_session.CompanyCountDetected} empresas", Color.FromArgb(40, 140, 70));
+                return true;
             }
             catch (Exception ex)
             {
                 _session.Erp.Close();
                 SetStatus("● Falha na autenticação", Color.FromArgb(200, 50, 50));
                 XtraMessageBox.Show(ex.Message, "Autenticação Primavera", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return false;
             }
             finally
             {

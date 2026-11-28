@@ -82,6 +82,30 @@ namespace Interstellar.MigrationTool.Services
                 lines.Add(new PrimaveraLineInfo("Evolution", new List<string> { "Default" }));
             return lines;
         }
+        /// <summary>
+        /// Pasta de dados da linha/instância indicada, segundo o runtime.config (módulo com DataPath).
+        /// Ex.: C:\Program Files\PRIMAVERA\SG100\DADOS\EV\
+        /// </summary>
+        public static string GetDataPath(string lineName, string instance)
+        {
+            try
+            {
+                var file = Path.Combine(InstallPath, "runtime.config");
+                if (!File.Exists(file)) return null;
+
+                var platform = XDocument.Load(file).Descendants("PlatformType")
+                    .FirstOrDefault(p => string.Equals((string)p.Attribute("Name"), lineName, StringComparison.OrdinalIgnoreCase));
+                var inst = platform?.Descendants("Instance")
+                    .FirstOrDefault(i => string.Equals((string)i.Attribute("Name"), instance, StringComparison.OrdinalIgnoreCase));
+                return inst?.Descendants("DataPath").Select(d => (d.Value ?? string.Empty).Trim())
+                    .FirstOrDefault(v => v.Length > 0);
+            }
+            catch (Exception)
+            {
+                return null;
+            }
+        }
+
         public static string GetVersionLabel()
         {
             try

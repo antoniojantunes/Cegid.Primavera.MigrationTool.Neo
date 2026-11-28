@@ -2,99 +2,95 @@
 using System.ComponentModel;
 using System.Linq;
 using System.Windows.Forms;
+using DevExpress.Utils;
 using DevExpress.XtraEditors;
-using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraEditors.Controls;
+using DevExpress.XtraEditors.Repository;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
+using Interstellar.MigrationTool.Forms;
 using Interstellar.MigrationTool.Models;
-using Interstellar.MigrationTool.Services;
 
 namespace Interstellar.MigrationTool.Controls
 {
     /// <summary>
-    /// "Anexos" card: grid of attachment folders with three combo filters —
-    /// Empresa, Tamanho and Última alteração — equivalent to filterAnexos()
-    /// in the HTML prototype. Uses GridView.ActiveFilterString so all three
-    /// conditions combine naturally.
+    /// Cartão "Anexos": uma linha por tabela e empresa, com o filtro "Empresa" e o filtro "A partir de"
+    /// (só interessam os anexos com data igual ou posterior). Duplo clique numa linha abre a janela com o
+    /// detalhe de todos os anexos dessa linha, onde se marca/desmarca ficheiro a ficheiro.
     /// </summary>
     public class AttachmentsCard : ArtifactCardBase
     {
         private readonly GridControl _grid = new GridControl { Dock = DockStyle.Fill };
         private readonly GridView _view;
         private readonly ComboBoxEdit _cmbEmpresa;
-        private readonly ComboBoxEdit _cmbTamanho;
-        private readonly ComboBoxEdit _cmbData;
+        private readonly DateEdit _dateSince;
         private BindingList<AttachmentFolderItem> _source;
-
-        // Reference "now" for the date filters — mirrors ANEXOS_NOW in the HTML prototype.
-        private static readonly DateTime Now = DateTime.Today;
+        private readonly Label _lblFolder;
 
         public AttachmentsCard() : base("📎", "Anexos")
         {
             _grid.ForceInitialize();
             _view = _grid.MainView as GridView;
             _view.OptionsView.ShowGroupPanel = false;
+            _view.OptionsView.ShowFilterPanelMode = DevExpress.XtraGrid.Views.Base.ShowFilterPanelMode.Never;
             _view.OptionsBehavior.Editable = true;
+            _view.OptionsDetail.EnableMasterViewMode = false; // o detalhe abre-se por duplo clique, não em master-detail
             BuildColumns();
 
-            var toolbar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 64, ColumnCount = 4, RowCount = 2 };
-            for (int i = 0; i < 3; i++) toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            var toolbar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 56, ColumnCount = 3, RowCount = 1 };
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 30));
 
             _cmbEmpresa = MakeFilterCombo("Empresa", out var wrapEmpresa);
             _cmbEmpresa.Properties.Items.Add("Todas as empresas");
             _cmbEmpresa.SelectedIndex = 0;
             _cmbEmpresa.SelectedIndexChanged += (s, e) => ApplyFilter();
 
-            _cmbTamanho = MakeFilterCombo("Tamanho", out var wrapTamanho);
-            _cmbTamanho.Properties.Items.AddRange(new object[]
-            {
-                "Todos os tamanhos", "Menor que 500 MB", "500 MB – 1 GB", "Maior que 1 GB"
-            });
-            _cmbTamanho.SelectedIndex = 0;
-            _cmbTamanho.SelectedIndexChanged += (s, e) => ApplyFilter();
+            _dateSince = new DateEdit { Dock = DockStyle.Fill };
+            _dateSince.Properties.NullText = "Todas as datas";
+            _dateSince.Properties.AllowNullInput = DefaultBoolean.True;
+            _dateSince.Properties.ShowClear = true;
+            _dateSince.Properties.DisplayFormat.FormatType = FormatType.DateTime;
+            _dateSince.Properties.DisplayFormat.FormatString = "dd/MM/yyyy";
+            _dateSince.Properties.EditFormat.FormatType = FormatType.DateTime;
+            _dateSince.Properties.EditFormat.FormatString = "dd/MM/yyyy";
+            _dateSince.EditValue = null;
+            _dateSince.EditValueChanged += (s, e) => ApplySince();
+            var wrapSince = Wrap("Anexos a partir de", _dateSince);
 
-            _cmbData = MakeFilterCombo("Última alteração", out var wrapData);
-            _cmbData.Properties.Items.AddRange(new object[]
+            var hint = new Label
             {
-                "Todas as datas", "Últimos 30 dias", "Últimos 90 dias", "Há mais de 90 dias"
-            });
-            _cmbData.SelectedIndex = 0;
-            _cmbData.SelectedIndexChanged += (s, e) => ApplyFilter();
-
-            var btnClear = new SimpleButton { Text = "Limpar filtros", Dock = DockStyle.Bottom, Height = 24 };
-            btnClear.Click += (s, e) =>
-            {
-                _cmbEmpresa.SelectedIndex = 0;
-                _cmbTamanho.SelectedIndex = 0;
-                _cmbData.SelectedIndex = 0;
-                ApplyFilter();
+                Text = "Duplo clique numa linha para ver e escolher os anexos em detalhe.",
+                Dock = DockStyle.Fill,
+                ForeColor = System.Drawing.Color.Gray,
+                TextAlign = System.Drawing.ContentAlignment.BottomLeft,
             };
-            var wrapClear = new Panel { Dock = DockStyle.Fill };
-            wrapClear.Controls.Add(btnClear);
 
-            var btnAll = new SimpleButton { Text = "Todas", Width = 70, Dock = DockStyle.Right };
-            var btnNone = new SimpleButton { Text = "Nenhuma", Width = 70, Dock = DockStyle.Right };
+            toolbar.Controls.Add(wrapEmpresa, 0, 0);
+            toolbar.Controls.Add(wrapSince, 1, 0);
+            hint.Dock = DockStyle.Bottom;
+            hint.Height = 22;
+            hint.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            _lblFolder = new Label { Dock = DockStyle.Bottom, Height = 22, ForeColor = System.Drawing.Color.Gray, TextAlign = System.Drawing.ContentAlignment.MiddleLeft, Text = "Pasta dos anexos: —" };
+
+            var btnAll = new SimpleButton { Text = "Todos", Width = 70, Dock = DockStyle.Right };
+            var btnNone = new SimpleButton { Text = "Nenhum", Width = 70, Dock = DockStyle.Right };
             btnAll.Click += (s, e) => SetAll(true);
             btnNone.Click += (s, e) => SetAll(false);
             var actions = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 28, FlowDirection = FlowDirection.RightToLeft };
             actions.Controls.Add(btnNone);
             actions.Controls.Add(btnAll);
 
-            toolbar.Controls.Add(wrapEmpresa, 0, 0);
-            toolbar.Controls.Add(wrapTamanho, 1, 0);
-            toolbar.Controls.Add(wrapData, 2, 0);
-            toolbar.Controls.Add(wrapClear, 3, 0);
-            toolbar.SetRowSpan(wrapEmpresa, 2);
-            toolbar.SetRowSpan(wrapTamanho, 2);
-            toolbar.SetRowSpan(wrapData, 2);
-
             ContentPanel.Controls.Add(_grid);
             ContentPanel.Controls.Add(toolbar);
             ContentPanel.Controls.Add(actions);
+            ContentPanel.Controls.Add(hint);
+            ContentPanel.Controls.Add(_lblFolder);
 
+            _view.DoubleClick += View_DoubleClick;
+            _view.CellValueChanged += View_CellValueChanged;
             MasterToggled += (s, on) => SetAll(on);
         }
 
@@ -102,21 +98,38 @@ namespace Interstellar.MigrationTool.Controls
         {
             var combo = new ComboBoxEdit { Dock = DockStyle.Fill };
             combo.Properties.TextEditStyle = TextEditStyles.DisableTextEditor;
-            var lbl = new LabelControl { Text = label, Dock = DockStyle.Top, Appearance = { ForeColor = System.Drawing.Color.Gray, Font = new System.Drawing.Font("Segoe UI", 7.5F) } };
-            wrapper = new Panel { Dock = DockStyle.Fill };
-            wrapper.Controls.Add(combo);
-            wrapper.Controls.Add(lbl);
+            wrapper = Wrap(label, combo);
             return combo;
         }
 
-        /// <summary>Repõe as empresas disponíveis no filtro "Empresa" (após carregar da instalação).</summary>
+        private static Panel Wrap(string label, Control editor)
+        {
+            var lbl = new LabelControl { Text = label, Dock = DockStyle.Top, Appearance = { ForeColor = System.Drawing.Color.Gray, Font = new System.Drawing.Font("Segoe UI", 7.5F) } };
+            var wrapper = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 8, 0) };
+            wrapper.Controls.Add(editor);
+            wrapper.Controls.Add(lbl);
+            return wrapper;
+        }
+
+        /// <summary>Mostra a pasta onde estão os ficheiros dos anexos (obtida da instalação).</summary>
+        public void SetAttachmentsFolder(string folder, int withoutFile = 0)
+        {
+            _lblFolder.Text = string.IsNullOrEmpty(folder)
+                ? "Pasta dos anexos: não encontrada — o espaço ocupado não pôde ser calculado"
+                : $"Pasta dos anexos: {folder}" +
+                  (withoutFile > 0 ? $"  ·  {withoutFile} anexos sem ficheiro nesta pasta foram ignorados" : string.Empty);
+        }
+
+        /// <summary>Repõe as empresas do filtro "Empresa" e limpa a data (após carregar da instalação).</summary>
         public void SetCompanyCodes(System.Collections.Generic.IEnumerable<string> codes)
         {
             _cmbEmpresa.Properties.Items.Clear();
             _cmbEmpresa.Properties.Items.Add("Todas as empresas");
             foreach (var code in codes) _cmbEmpresa.Properties.Items.Add(code);
             _cmbEmpresa.SelectedIndex = 0;
+            _dateSince.EditValue = null;
         }
+
         private void BuildColumns()
         {
             GridColumn AddCol(string field, string caption, int width)
@@ -127,26 +140,17 @@ namespace Interstellar.MigrationTool.Controls
                 return c;
             }
 
-            var colSel = AddCol(nameof(AttachmentFolderItem.IsSelected), string.Empty, 30);
+            var colSel = AddCol(nameof(AttachmentFolderItem.IsSelected), " ", 30);
             colSel.ColumnEdit = new RepositoryItemCheckEdit();
 
-            AddCol(nameof(AttachmentFolderItem.SummaryLabel), "Pasta", 280);
+            AddCol(nameof(AttachmentFolderItem.FolderName), "Tabela", 260);
             AddCol(nameof(AttachmentFolderItem.EmpresaCode), "Empresa", 110);
-            var colDate = AddCol(nameof(AttachmentFolderItem.LastModified), "Última alteração", 130);
-            colDate.DisplayFormat.FormatType = DevExpress.Utils.FormatType.DateTime;
+            AddCol(nameof(AttachmentFolderItem.CountLabel), "Anexos seleccionados", 130);
+            AddCol(nameof(AttachmentFolderItem.SizeSummary), "Espaço (seleccionado de total)", 190);
+            var colDate = AddCol(nameof(AttachmentFolderItem.LastModified), "Último anexo", 120);
+            colDate.DisplayFormat.FormatType = FormatType.DateTime;
             colDate.DisplayFormat.FormatString = "dd/MM/yyyy";
-            AddCol(nameof(AttachmentFolderItem.AvailabilityLabel), "Disponibilidade", 150);
 
-            _view.RowCellStyle += (s, e) =>
-            {
-                if (e.Column.FieldName == nameof(AttachmentFolderItem.IsSelected)) return;
-                var row = _view.GetRow(e.RowHandle) as AttachmentFolderItem;
-                if (row != null && !row.IsEnabled)
-                {
-                    e.Appearance.ForeColor = System.Drawing.Color.Gray;
-                    e.Appearance.BackColor = System.Drawing.Color.FromArgb(246, 246, 246);
-                }
-            };
             _view.ShowingEditor += (s, e) =>
             {
                 var row = _view.GetFocusedRow() as AttachmentFolderItem;
@@ -159,43 +163,78 @@ namespace Interstellar.MigrationTool.Controls
             _source = source;
             _grid.DataSource = source;
             source.ListChanged += (s, e) => RefreshMeta();
+            ApplyFilter();
             RefreshMeta();
         }
 
+        // ---- filtros -------------------------------------------------------------------------
+
         private void ApplyFilter()
         {
-            var conditions = new System.Collections.Generic.List<string>();
-
+            // só as empresas escolhidas (IsEnabled) e só linhas com anexos a partir da data indicada
+            var conditions = new System.Collections.Generic.List<string>
+            {
+                $"[{nameof(AttachmentFolderItem.IsEnabled)}] = True",
+                $"[{nameof(AttachmentFolderItem.EligibleCount)}] > 0",
+            };
             if (_cmbEmpresa.SelectedIndex > 0)
                 conditions.Add($"[{nameof(AttachmentFolderItem.EmpresaCode)}] = '{_cmbEmpresa.Text}'");
+            _view.ActiveFilterString = string.Join(" and ", conditions);
+        }
 
-            switch (_cmbTamanho.SelectedIndex)
-            {
-                case 1: conditions.Add($"[{nameof(AttachmentFolderItem.SizeGB)}] < 0.5"); break;
-                case 2: conditions.Add($"[{nameof(AttachmentFolderItem.SizeGB)}] >= 0.5 and [{nameof(AttachmentFolderItem.SizeGB)}] <= 1"); break;
-                case 3: conditions.Add($"[{nameof(AttachmentFolderItem.SizeGB)}] > 1"); break;
-            }
+        private void ApplySince()
+        {
+            if (_source == null) return;
+            DateTime? since = _dateSince.EditValue is DateTime d ? d.Date : (DateTime?)null;
+            foreach (var item in _source.ToList()) item.ApplySince(since);
+            ApplyFilter();
+            RefreshMeta();
+        }
 
-            switch (_cmbData.SelectedIndex)
-            {
-                case 1: conditions.Add($"[{nameof(AttachmentFolderItem.LastModified)}] >= #{Now.AddDays(-30):MM/dd/yyyy}#"); break;
-                case 2: conditions.Add($"[{nameof(AttachmentFolderItem.LastModified)}] >= #{Now.AddDays(-90):MM/dd/yyyy}#"); break;
-                case 3: conditions.Add($"[{nameof(AttachmentFolderItem.LastModified)}] < #{Now.AddDays(-90):MM/dd/yyyy}#"); break;
-            }
+        // ---- interacção ----------------------------------------------------------------------
 
-            _view.ActiveFilterString = conditions.Count > 0 ? string.Join(" and ", conditions) : string.Empty;
+        private void View_CellValueChanged(object sender, DevExpress.XtraGrid.Views.Base.CellValueChangedEventArgs e)
+        {
+            // clique no checkbox da linha: selecciona/desselecciona todos os anexos elegíveis
+            if (e.Column.FieldName != nameof(AttachmentFolderItem.IsSelected)) return;
+            if (_view.GetRow(e.RowHandle) is AttachmentFolderItem item)
+                item.ApplyRowSelection(item.IsSelected);
+        }
+
+        private void View_DoubleClick(object sender, EventArgs e)
+        {
+            var point = _grid.PointToClient(Cursor.Position);
+            var hit = _view.CalcHitInfo(point);
+            if (!hit.InRow || hit.RowHandle < 0) return;
+            if (hit.Column != null && hit.Column.FieldName == nameof(AttachmentFolderItem.IsSelected)) return;
+
+            if (_view.GetRow(hit.RowHandle) is AttachmentFolderItem item && item.IsEnabled)
+                OpenDetail(item);
+        }
+
+        private void OpenDetail(AttachmentFolderItem item)
+        {
+            using (var form = new AttachmentDetailForm(item))
+                form.ShowDialog(FindForm());
+            _view.RefreshData();
+            RefreshMeta();
         }
 
         private void SetAll(bool value)
         {
-            foreach (var item in _source.Where(i => i.IsEnabled)) item.IsSelected = value;
+            foreach (var item in _source.Where(i => i.IsEnabled && i.EligibleCount > 0).ToList())
+                item.ApplyRowSelection(value);
         }
 
         private void RefreshMeta()
         {
-            int total = _source.Count;
-            int sel = _source.Count(i => i.IsSelected);
-            SetMeta($"{sel} de {total} pastas seleccionadas");
+            if (_source == null) return;
+            var visible = _source.Where(i => i.IsEnabled).ToList();
+            int total = visible.Sum(i => i.EligibleCount);
+            int sel = visible.Sum(i => i.EffectiveSelectedCount);
+            long totalBytes = visible.Sum(i => i.TotalBytes);
+            long selBytes = visible.Sum(i => i.EffectiveSelectedBytes);
+            SetMeta($"{sel} de {total} anexos seleccionados · espaço: {SizeFormat.Format(selBytes)} de {SizeFormat.Format(totalBytes)}");
             SetMasterState(sel, total);
         }
     }

@@ -12,7 +12,7 @@
     <FileAlignment>512</FileAlignment>
     <Deterministic>true</Deterministic>
     <LangVersion>7.3</LangVersion>
-    <ApplicationIcon />
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
     <PrimaveraApl Condition=" '$(PrimaveraApl)' == '' ">C:\Program Files\PRIMAVERA\SG100\APL\</PrimaveraApl>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
@@ -37,9 +37,12 @@
   <ItemGroup>
     <!-- ===== Standard .NET references ===== -->
     <Reference Include="System" />
+    <Reference Include="System.Configuration" />
     <Reference Include="System.Core" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Xml" />
     <Reference Include="System.Xml.Linq" />
@@ -121,25 +124,63 @@
     <Compile Include="Models\UserItem.cs" />
     <Compile Include="Models\ReportItem.cs" />
     <Compile Include="Models\AttachmentFolderItem.cs" />
+    <Compile Include="Models\AttachmentFileItem.cs" />
+    <Compile Include="Models\SizeFormat.cs" />
     <Compile Include="Models\SubscriptionItem.cs" />
     <Compile Include="Services\MigrationDataService.cs" />
     <Compile Include="Services\CompanyDependencyService.cs" />
     <Compile Include="Services\MigrationSession.cs" />
+    <Compile Include="Services\CegidAccountAuthService.cs" />
+    <Compile Include="Services\AttachmentTables.cs" />
+    <Compile Include="Services\Conformity\ConformityModels.cs" />
+    <Compile Include="Services\Conformity\StandardSchema.cs" />
+    <Compile Include="Services\Conformity\ConformityRules.cs" />
+    <Compile Include="Services\Conformity\ConformityScanner.cs" />
+    <Compile Include="Services\Conformity\ConformityEngine.cs" />
+    <Compile Include="Services\MigrationRunner.cs" />
     <Compile Include="Services\PrimaveraEnvironment.cs" />
     <Compile Include="Services\PrimaveraV10Service.cs" />
-    <Compile Include="Controls\ArtifactCardBase.cs" />
-    <Compile Include="Controls\SimpleListCard.cs" />
-    <Compile Include="Controls\ReportsCard.cs" />
-    <Compile Include="Controls\AttachmentsCard.cs" />
-    <Compile Include="WizardPages\AuthLocalPage.cs" />
-    <Compile Include="WizardPages\SubscricaoPage.cs" />
-    <Compile Include="WizardPages\ArtefactosPage.cs" />
-    <Compile Include="WizardPages\RevisaoPage.cs" />
-    <Compile Include="WizardPages\ExecutarPage.cs" />
-    <Compile Include="Forms\MainForm.cs" />
+    <Compile Include="Controls\ArtifactCardBase.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\UiKit.cs" />
+    <Compile Include="Controls\SimpleListCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\ReportsCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Controls\AttachmentsCard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="WizardPages\AuthLocalPage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WizardPages\SubscricaoPage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WizardPages\ArtefactosPage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WizardPages\RevisaoPage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WizardPages\ConformidadePage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="WizardPages\ExecutarPage.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="Forms\MainForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Forms\AttachmentDetailForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
   </ItemGroup>
   <ItemGroup>
     <None Include="App.config" />
+    <Content Include="Resources\app.ico" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
 </Project>

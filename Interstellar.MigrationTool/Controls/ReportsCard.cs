@@ -32,16 +32,18 @@ namespace Interstellar.MigrationTool.Controls
             _grid.ForceInitialize();
             _view = _grid.MainView as GridView;
             _view.OptionsView.ShowGroupPanel = false;
+            _view.OptionsView.ShowFilterPanelMode = DevExpress.XtraGrid.Views.Base.ShowFilterPanelMode.Never;
             _view.OptionsBehavior.Editable = true;
             BuildColumns();
 
-            var toolbar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 64, ColumnCount = 3, RowCount = 2 };
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            // uma só linha: pesquisa | empresa | botões — todos com o rótulo por cima, para ficarem alinhados
+            var toolbar = new TableLayoutPanel { Dock = DockStyle.Top, Height = 52, ColumnCount = 3, RowCount = 1 };
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
+            toolbar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
 
-            var btnAll = new SimpleButton { Text = "Todos", Width = 70, Dock = DockStyle.Right };
-            var btnNone = new SimpleButton { Text = "Nenhum", Width = 70, Dock = DockStyle.Right };
+            var btnAll = new SimpleButton { Text = "Todos", Width = 76, Height = 24, Margin = new Padding(0, 0, 6, 0) };
+            var btnNone = new SimpleButton { Text = "Nenhum", Width = 76, Height = 24, Margin = new Padding(0) };
             btnAll.Click += (s, e) => SetAll(true);
             btnNone.Click += (s, e) => SetAll(false);
 
@@ -53,25 +55,26 @@ namespace Interstellar.MigrationTool.Controls
             _cmbEmpresa.SelectedIndex = 0;
             _cmbEmpresa.SelectedIndexChanged += (s, e) => ApplyFilter();
 
-            var lblEmpresa = new LabelControl { Text = "Empresa", Dock = DockStyle.Top, Appearance = { ForeColor = System.Drawing.Color.Gray, Font = new System.Drawing.Font("Segoe UI", 7.5F) } };
-            var empresaWrap = new Panel { Dock = DockStyle.Fill };
-            empresaWrap.Controls.Add(_cmbEmpresa);
-            empresaWrap.Controls.Add(lblEmpresa);
-
-            toolbar.Controls.Add(_search, 0, 0);
-            toolbar.SetRowSpan(_search, 2);
-            toolbar.Controls.Add(empresaWrap, 1, 0);
-            toolbar.SetRowSpan(empresaWrap, 2);
-
-            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            actions.Controls.Add(btnNone);
+            var actions = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.LeftToRight, Padding = new Padding(0, 18, 0, 0), WrapContents = false };
             actions.Controls.Add(btnAll);
-            toolbar.Controls.Add(actions, 2, 0);
+            actions.Controls.Add(btnNone);
 
+            toolbar.Controls.Add(Labeled("Pesquisar", _search), 0, 0);
+            toolbar.Controls.Add(Labeled("Empresa", _cmbEmpresa), 1, 0);
+            toolbar.Controls.Add(actions, 2, 0);
             ContentPanel.Controls.Add(_grid);
             ContentPanel.Controls.Add(toolbar);
 
             MasterToggled += (s, on) => SetAll(on);
+        }
+
+        private static Panel Labeled(string label, Control editor)
+        {
+            var lbl = new LabelControl { Text = label, Dock = DockStyle.Top, Appearance = { ForeColor = System.Drawing.Color.Gray, Font = new System.Drawing.Font("Segoe UI", 7.5F) } };
+            var wrapper = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 0, 8, 0) };
+            wrapper.Controls.Add(editor);
+            wrapper.Controls.Add(lbl);
+            return wrapper;
         }
 
         /// <summary>Repõe as empresas disponíveis no filtro "Empresa" (após carregar da instalação).</summary>
@@ -92,13 +95,12 @@ namespace Interstellar.MigrationTool.Controls
                 return c;
             }
 
-            var colSel = AddCol(nameof(ReportItem.IsSelected), string.Empty, 30);
+            var colSel = AddCol(nameof(ReportItem.IsSelected), " ", 30);
             colSel.ColumnEdit = new RepositoryItemCheckEdit();
 
             AddCol(nameof(ReportItem.FileName), "Ficheiro", 220);
             AddCol(nameof(ReportItem.EmpresaCode), "Empresa", 110);
             AddCol(nameof(ReportItem.Option), "Opção associada", 180);
-            AddCol(nameof(ReportItem.AvailabilityLabel), "Disponibilidade", 150);
 
             _view.RowCellStyle += (s, e) =>
             {
@@ -122,14 +124,17 @@ namespace Interstellar.MigrationTool.Controls
             _source = source;
             _grid.DataSource = source;
             source.ListChanged += (s, e) => RefreshMeta();
+            ApplyFilter();
             RefreshMeta();
         }
 
         private void ApplyFilter()
         {
-            if (_cmbEmpresa.SelectedIndex <= 0) { _view.ActiveFilterString = string.Empty; return; }
-            string code = _cmbEmpresa.Text;
-            _view.ActiveFilterString = $"[{nameof(ReportItem.EmpresaCode)}] = '{code}'";
+            // só aparecem os reportes das empresas escolhidas (IsEnabled = empresa seleccionada)
+            string filter = $"[{nameof(ReportItem.IsEnabled)}] = True";
+            if (_cmbEmpresa.SelectedIndex > 0)
+                filter += $" and [{nameof(ReportItem.EmpresaCode)}] = '{_cmbEmpresa.Text}'";
+            _view.ActiveFilterString = filter;
         }
 
         private void SetAll(bool value)
@@ -139,8 +144,9 @@ namespace Interstellar.MigrationTool.Controls
 
         private void RefreshMeta()
         {
-            int total = _source.Count;
-            int sel = _source.Count(i => i.IsSelected);
+            var visible = _source.Where(i => i.IsEnabled).ToList();
+            int total = visible.Count;
+            int sel = visible.Count(i => i.IsSelected);
             SetMeta($"{sel} de {total} seleccionados");
             SetMasterState(sel, total);
         }

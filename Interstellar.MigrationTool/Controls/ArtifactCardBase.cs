@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using DevExpress.XtraEditors;
@@ -15,7 +15,7 @@ namespace Interstellar.MigrationTool.Controls
     /// </summary>
     public class ArtifactCardBase : XtraUserControl
     {
-        private readonly PanelControl _headerPanel;
+        private readonly Panel _headerPanel;
         private readonly CheckEdit _chkMaster;
         private readonly SimpleButton _btnExpand;
         private readonly LabelControl _lblIcon;
@@ -36,16 +36,14 @@ namespace Interstellar.MigrationTool.Controls
             AutoSize = true;
             AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
-            _headerPanel = new PanelControl
+            _headerPanel = new Panel
             {
                 Dock = DockStyle.Top,
                 Height = 56,
-                Padding = new Padding(12, 8, 12, 8)
+                Padding = new Padding(12, 8, 12, 8),
+                BackColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle
             };
-            _headerPanel.Appearance.BackColor = Color.White;
-            _headerPanel.Appearance.Options.UseBackColor = true;
-            _headerPanel.BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.Simple;
-
             _chkMaster = new CheckEdit { Dock = DockStyle.Left, Width = 28 };
             _chkMaster.Properties.Caption = string.Empty;
             _chkMaster.Properties.AllowGrayed = true;
@@ -63,7 +61,19 @@ namespace Interstellar.MigrationTool.Controls
                 Appearance = { Font = new Font("Segoe UI Emoji", 14F), TextOptions = { HAlignment = HorzAlignment.Center } }
             };
 
-            var infoPanel = new PanelControl { Dock = DockStyle.Fill, BorderStyle = DevExpress.XtraEditors.Controls.BorderStyles.NoBorder };
+            // todo o cabeçalho com o mesmo fundo (branco) e um espaço entre o ícone e o texto
+            _chkMaster.Properties.Appearance.BackColor = Color.White;
+            _chkMaster.Properties.Appearance.Options.UseBackColor = true;
+            _lblIcon.Appearance.BackColor = Color.White;
+            _lblIcon.Appearance.Options.UseBackColor = true;
+            _lblIcon.Width = 40;
+
+            var infoPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Padding = new Padding(10, 0, 0, 0),
+                BackColor = Color.White
+            };
             _lblTitle = new LabelControl { Dock = DockStyle.Top, Text = title, Appearance = { Font = new Font("Segoe UI", 9.5F, FontStyle.Bold) } };
             _lblMeta = new LabelControl { Dock = DockStyle.Top, Text = string.Empty, Appearance = { ForeColor = Color.Gray, Font = new Font("Segoe UI", 8.5F) } };
             infoPanel.Controls.Add(_lblMeta);

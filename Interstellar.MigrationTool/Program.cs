@@ -14,6 +14,9 @@ namespace Interstellar.MigrationTool
             // As assemblies Primavera v10 são carregadas da pasta APL da instalação.
             Interstellar.MigrationTool.Services.PrimaveraEnvironment.RegisterAssemblyResolver();
 
+            // Tipo de letra dos assistentes Primavera.
+            DevExpress.XtraEditors.WindowsFormsSettings.DefaultFont = new System.Drawing.Font("Tahoma", 8.25F);
+
             // DevExpress v21.2 bootstrap — clean, light skin close to the original HTML's palette.
             DevExpress.XtraEditors.WindowsFormsSettings.ForceDirectXPaint();
             UserLookAndFeel.Default.SetSkinStyle(SkinStyle.Office2019Colorful);

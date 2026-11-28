@@ -1,12 +1,16 @@
 namespace Interstellar.MigrationTool.Models
 {
-    /// <summary>A destination Interstellar subscription available to the authenticated Cegid Account.</summary>
+    /// <summary>A destination subscription (app instance) available to the authenticated Cegid Account.</summary>
     public class SubscriptionItem : ObservableModelBase
     {
-        public string Id { get; set; }        // INT-PT-0117
-        public string Name { get; set; }       // Demo Holding SGPS
-        public string Status { get; set; }     // Activa / Staging
-        public string Region { get; set; }     // West Europe
+        public string Id { get; set; }          // chave completa: workspace/organização-chave
+        public string Name { get; set; }        // Description
+        public string Status { get; set; }      // Activa
+        public string Region { get; set; }      // não fornecido pela API de appinstances
+
+        public string Key { get; set; }
+        public string OrganizationKey { get; set; }
+        public string WorkspaceKey { get; set; }
 
         private bool _isSelected;
         public bool IsSelected

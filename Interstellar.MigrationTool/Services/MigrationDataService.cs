@@ -27,10 +27,7 @@ namespace Interstellar.MigrationTool.Services
         /// <summary>Códigos das empresas carregadas (para os filtros "Empresa" dos cartões).</summary>
         public IEnumerable<string> CompanyCodes => Companies.Select(c => c.Code);
 
-        public MigrationDataService()
-        {
-            SeedSubscriptions();
-        }
+        // As subscrições são carregadas do Cegid Account depois da autenticação (ver SubscricaoPage).
 
         public void ReplaceAll(
             IEnumerable<CompanyItem> companies,
@@ -54,13 +51,6 @@ namespace Interstellar.MigrationTool.Services
             foreach (var item in items) target.Add(item);
             target.RaiseListChangedEvents = true;
             target.ResetBindings();
-        }
-
-        private void SeedSubscriptions()
-        {
-            Subscriptions.Add(new SubscriptionItem { Id = "INT-PT-0042", Name = "Demo Lda.", Status = "Activa", Region = "West Europe" });
-            Subscriptions.Add(new SubscriptionItem { Id = "INT-PT-0117", Name = "Demo Holding SGPS", Status = "Activa", Region = "West Europe" });
-            Subscriptions.Add(new SubscriptionItem { Id = "INT-PT-0203", Name = "Demo Holding SGPS (Staging)", Status = "Staging", Region = "West Europe" });
         }
     }
 }

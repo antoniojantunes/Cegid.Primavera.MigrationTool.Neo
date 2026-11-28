@@ -21,7 +21,7 @@ namespace Interstellar.MigrationTool.WizardPages
     public class ArtefactosPage : WizardPage
     {
         private readonly MigrationSession _session;
-        private readonly PanelControl _scroll;
+        private readonly XtraScrollableControl _scroll;
         private ReportsCard _reportsCard;
         private AttachmentsCard _attachmentsCard;
 
@@ -32,7 +32,7 @@ namespace Interstellar.MigrationTool.WizardPages
             Text = "Artefactos a migrar";
             DescriptionText = "Seleccione os artefactos e expanda cada um para escolher os itens específicos a incluir";
 
-            _scroll = new PanelControl { Dock = DockStyle.Fill, AutoScroll = true, BorderStyle = BorderStyles.NoBorder };
+            _scroll = new XtraScrollableControl { Dock = DockStyle.Fill, AutoScroll = true };
             Controls.Add(_scroll);
 
             var warning = new LabelControl
@@ -63,6 +63,7 @@ namespace Interstellar.MigrationTool.WizardPages
             {
                 _reportsCard.SetCompanyCodes(_session.Data.CompanyCodes);
                 _attachmentsCard.SetCompanyCodes(_session.Data.CompanyCodes);
+                _attachmentsCard.SetAttachmentsFolder(_session.Erp.AttachmentsFolder, _session.Erp.AttachmentsWithoutFile);
             };
         }
 
@@ -70,7 +71,7 @@ namespace Interstellar.MigrationTool.WizardPages
         {
             var card = new SimpleListCard<CompanyItem>("🏢", "Empresas (BDs)", "seleccionadas", view =>
             {
-                var colSel = view.Columns.AddVisible(nameof(CompanyItem.IsSelected), string.Empty);
+                var colSel = view.Columns.AddVisible(nameof(CompanyItem.IsSelected), " ");
                 colSel.Width = 30;
                 colSel.ColumnEdit = new RepositoryItemCheckEdit();
                 view.Columns.AddVisible(nameof(CompanyItem.DisplayLabel), "Empresa").Width = 260;
@@ -84,7 +85,7 @@ namespace Interstellar.MigrationTool.WizardPages
         {
             var card = new SimpleListCard<InstallationItem>("⚙", "Dados da instalação", "componentes seleccionados", view =>
             {
-                var colSel = view.Columns.AddVisible(nameof(InstallationItem.IsSelected), string.Empty);
+                var colSel = view.Columns.AddVisible(nameof(InstallationItem.IsSelected), " ");
                 colSel.Width = 30;
                 colSel.ColumnEdit = new RepositoryItemCheckEdit();
                 view.Columns.AddVisible(nameof(InstallationItem.Label), "Componente").Width = 320;
@@ -97,7 +98,7 @@ namespace Interstellar.MigrationTool.WizardPages
         {
             var card = new SimpleListCard<UserItem>("👥", "Utilizadores", "seleccionados", view =>
             {
-                var colSel = view.Columns.AddVisible(nameof(UserItem.IsSelected), string.Empty);
+                var colSel = view.Columns.AddVisible(nameof(UserItem.IsSelected), " ");
                 colSel.Width = 30;
                 colSel.ColumnEdit = new RepositoryItemCheckEdit();
                 view.Columns.AddVisible(nameof(UserItem.DisplayLabel), "Utilizador").Width = 260;
