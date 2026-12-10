@@ -385,6 +385,8 @@ namespace Interstellar.MigrationTool.Services
         }
 
         // ---- 2. dados da instalação ------------------------------------------------------------
+        // Só alguns dados do Priempre, em JSON (não vai o backup do Priempre). Quem os usa é o processo da infraestrutura,
+        // que os lê do repositório intermédio e os insere na subscrição destino por API.
         private void StepInstallation(CancellationToken ct, bool dry)
         {
             var items = _session.Data.InstallationItems.Where(i => i.IsSelected).ToList();
@@ -396,56 +398,103 @@ namespace Interstellar.MigrationTool.Services
             var exported = new List<string>();
             int n = 0;
 
+            // utilizadores que seguem para a migração (os acessos só se exportam para estes)
+            var users = new HashSet<string>(
+                _session.Data.Users.Where(u => u.IsSelected && u.HasCegidId).Select(u => u.Id), StringComparer.OrdinalIgnoreCase);
+
             foreach (var item in items)
             {
                 ct.ThrowIfCancellationRequested();
                 Info($"A exportar: {item.Label}…");
+
                 if (item.Id == "i1")
                 {
-                    var file = Path.Combine(dir, "PRIEMPRE.bak");
-                    if (!dry)
+                    // perfis de utilizador e respectivas traduções
+                    var perfis = Query(_priempreConn, "select Codigo, Nome from Perfis order by Codigo");
+                    var idiomas = Query(_priempreConn, "select Perfil, Idioma, Codigo, Nome from PerfisIdiomas order by Perfil, Idioma")
+                        .Rows.Cast<DataRow>().GroupBy(r => Convert.ToString(r["Perfil"]).Trim(), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Select(r => new { idioma = Convert.ToInt32(r["Idioma"]), codigo = Convert.ToString(r["Codigo"]).Trim(), nome = Convert.ToString(r["Nome"]).Trim() }).ToList(), StringComparer.OrdinalIgnoreCase);
+                    var data = perfis.Rows.Cast<DataRow>().Select(r =>
                     {
-                        BackupDatabase(_priempreConn, _priempreDb, file, ct);
-                        long size = new FileInfo(file).Length; _bytes += size;
-                        Ok($"Priempre ({_priempreDb}): backup concluído — {SizeFormat.Format(size)}");
-                        if (_session.VerifyIntegrity) VerifyBackup(_priempreConn, file, ct);
-                        exported.Add("instalacao/PRIEMPRE.bak");
-                    }
-                    else Info($"[dry-run] seria criado {file}");
+                        var code = Convert.ToString(r["Codigo"]).Trim();
+                        return new { codigo = code, nome = Convert.ToString(r["Nome"]).Trim(), traducoes = idiomas.TryGetValue(code, out var l) ? l : null };
+                    }).ToList();
+                    ExportArtifact(dir, "perfis", data, $"{data.Count} perfis", dry, exported);
                 }
                 else if (item.Id == "i2")
                 {
-                    var perfis = Query(_priempreConn, "select Codigo, Nome from Perfis order by Codigo");
-                    if (!dry)
+                    // acessos dos perfis: operações permitidas por aplicação e permissões por entidade/atributo
+                    var operacoes = Query(_priempreConn, "select Perfil, Aplicacao, Operacao from OperacoesPerfis order by Perfil, Aplicacao, Operacao")
+                        .Rows.Cast<DataRow>().GroupBy(r => new { P = Convert.ToString(r["Perfil"]).Trim(), A = Convert.ToString(r["Aplicacao"]).Trim() })
+                        .Select(g => new { perfil = g.Key.P, aplicacao = g.Key.A, operacoes = g.Select(r => Convert.ToString(r["Operacao"]).Trim()).ToList() }).ToList();
+                    var variaveis = Rows(Query(_priempreConn, "select Perfil, Empresa, Aplicacao, Entidade, Atributo, Operacao from PermissoesVarPerfis order by Perfil, Empresa, Aplicacao"));
+                    ExportArtifact(dir, "acessos-perfis", new { operacoesPorAplicacao = operacoes, permissoesPorAtributo = variaveis },
+                        $"{operacoes.Count} conjuntos de operações e {variaveis.Count} permissões por atributo", dry, exported);
+                }
+                else if (item.Id == "i3")
+                {
+                    // acessos dos utilizadores às aplicações e submódulos (só dos utilizadores que migram)
+                    var apps = Query(_priempreConn, "select Utilizador, Apl from UtilizadoresAplicacoes order by Utilizador, Apl")
+                        .Rows.Cast<DataRow>().Where(r => users.Contains(Convert.ToString(r["Utilizador"]).Trim()))
+                        .GroupBy(r => Convert.ToString(r["Utilizador"]).Trim(), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Select(r => Convert.ToString(r["Apl"]).Trim()).ToList(), StringComparer.OrdinalIgnoreCase);
+                    var subs = Query(_priempreConn, "select Utilizador, Submodulo from UtilizadoresSubmodulos order by Utilizador, Submodulo")
+                        .Rows.Cast<DataRow>().Where(r => users.Contains(Convert.ToString(r["Utilizador"]).Trim()))
+                        .GroupBy(r => Convert.ToString(r["Utilizador"]).Trim(), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Select(r => Convert.ToString(r["Submodulo"]).Trim()).ToList(), StringComparer.OrdinalIgnoreCase);
+                    var data = users.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Select(code => new
                     {
-                        WriteJson(Path.Combine(dir, "perfis.json"), Rows(perfis));
-                        Ok($"{perfis.Rows.Count} perfis exportados");
-                        exported.Add("instalacao/perfis.json");
-                    }
-                    else Info($"[dry-run] seriam exportados {perfis.Rows.Count} perfis");
+                        utilizador = code,
+                        aplicacoes = apps.TryGetValue(code, out var a) ? a : new List<string>(),
+                        submodulos = subs.TryGetValue(code, out var s) ? s : new List<string>(),
+                    }).ToList();
+                    ExportArtifact(dir, "acessos-utilizadores", data, $"acessos de {data.Count} utilizadores", dry, exported);
                 }
                 else
                 {
-                    var info = new Dictionary<string, object>
+                    // aplicações activas por empresa e informação da instalação
+                    var apps = Query(_priempreConn, "select Codigo, Apl from EmpresasAplicacoes order by Codigo, Apl")
+                        .Rows.Cast<DataRow>().GroupBy(r => Convert.ToString(r["Codigo"]).Trim(), StringComparer.OrdinalIgnoreCase)
+                        .ToDictionary(g => g.Key, g => g.Select(r => Convert.ToString(r["Apl"]).Trim()).ToList(), StringComparer.OrdinalIgnoreCase);
+                    var data = new
                     {
-                        ["origem"] = $"{_session.Erp.LineName} / {_session.Erp.InstanceName}",
-                        ["versao"] = _session.DetectedVersion,
-                        ["baseDadosInstalacao"] = _priempreDb,
-                        ["empresas"] = _session.Data.Companies.Select(c => new { c.Code, c.Name, c.Status }).ToList(),
+                        origem = $"{_session.Erp.LineName} / {_session.Erp.InstanceName}",
+                        versao = _session.DetectedVersion,
+                        empresas = _session.Data.Companies.Where(c => c.IsSelected).Select(c => new
+                        {
+                            codigo = c.Code, nome = c.Name, estado = c.Status,
+                            aplicacoes = apps.TryGetValue(c.Code, out var a) ? a : new List<string>(),
+                        }).ToList(),
                     };
-                    if (!dry)
-                    {
-                        WriteJson(Path.Combine(dir, "instalacao.json"), info);
-                        Ok("Parâmetros da instalação exportados");
-                        exported.Add("instalacao/instalacao.json");
-                    }
-                    else Info("[dry-run] seriam exportados os parâmetros da instalação");
+                    ExportArtifact(dir, "instalacao", data, $"informação de {data.empresas.Count} empresas", dry, exported);
                 }
                 SetStepPercent(StepInstalacao, ++n * 100 / items.Count, "A decorrer…");
             }
             _manifestArtifacts[StepInstalacao] = exported;
         }
 
+        /// <summary>Grava um artefacto estruturado em JSON, no envelope comum (tipo, versão do esquema, data), ou só regista (dry-run).</summary>
+        private void ExportArtifact(string dir, string type, object data, string summary, bool dry, List<string> exported)
+        {
+            if (dry) { Info($"[dry-run] seria exportado {type}.json ({summary})"); return; }
+            var file = Path.Combine(dir, type + ".json");
+            WriteArtifact(file, type, data);
+            _bytes += new FileInfo(file).Length;
+            Ok($"{type}.json exportado — {summary} ({SizeFormat.Format(new FileInfo(file).Length)})");
+            exported.Add("instalacao/" + type + ".json");
+        }
+
+        /// <summary>Envelope comum a todos os JSON de dados: tipo, versão do esquema (proposta, a confirmar com a infraestrutura) e data.</summary>
+        private void WriteArtifact(string path, string type, object data)
+        {
+            WriteJson(path, new Dictionary<string, object>
+            {
+                ["tipo"] = type,
+                ["versaoEsquema"] = 1,
+                ["geradoEm"] = DateTime.Now.ToString("o"),
+                ["dados"] = data,
+            });
+        }
         // ---- 3. utilizadores -------------------------------------------------------------------
         private void StepUsers(bool dry)
         {
@@ -467,7 +516,7 @@ namespace Interstellar.MigrationTool.Services
             {
                 var dir = Path.Combine(_root, "utilizadores");
                 Directory.CreateDirectory(dir);
-                WriteJson(Path.Combine(dir, "utilizadores.json"), rows.Select(r => RowToDictionary(r)).ToList());
+                WriteArtifact(Path.Combine(dir, "utilizadores.json"), "utilizadores", rows.Select(r => RowToDictionary(r)).ToList());
                 Ok($"{rows.Count} utilizadores exportados (sem passwords)");
             }
             else Info($"[dry-run] seriam exportados {rows.Count} utilizadores");

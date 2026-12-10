@@ -159,9 +159,11 @@ namespace Interstellar.MigrationTool.Services
 
             Report("A ler perfis e parâmetros da instalação…");
             int perfis = Convert.ToInt32(Query(priempre, "select count(*) from Perfis").Rows[0][0]);
-            installation.Add(new InstallationItem { Id = "i1", Label = $"Priempre (dados empresa da instalação — {companies.Count} empresas)", IsSelected = true });
-            installation.Add(new InstallationItem { Id = "i2", Label = $"Perfis de utilizador ({perfis} perfis definidos)", IsSelected = true });
-            installation.Add(new InstallationItem { Id = "i3", Label = "Parâmetros gerais da instalação", IsSelected = true });
+            // só alguns dados do Priempre, exportados em JSON (o backup do Priempre não segue)
+            installation.Add(new InstallationItem { Id = "i1", Label = $"Perfis de utilizador ({perfis} perfis definidos)", IsSelected = true });
+            installation.Add(new InstallationItem { Id = "i2", Label = "Acessos e permissões dos perfis", IsSelected = true });
+            installation.Add(new InstallationItem { Id = "i3", Label = "Acessos dos utilizadores às aplicações e submódulos", IsSelected = true });
+            installation.Add(new InstallationItem { Id = "i4", Label = $"Aplicações por empresa e informação da instalação ({companies.Count} empresas)", IsSelected = true });
 
             Report("A ler reportes customizados…");
             int reportIndex = 0;

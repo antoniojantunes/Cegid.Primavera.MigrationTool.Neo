@@ -288,7 +288,7 @@ namespace Interstellar.MigrationTool.WizardPages
                     : objectos == 0 ? "Nenhum objecto de uso local a remover"
                     : $"{objectos} objectos removidos de cópias de trabalho de {_session.Conformity.CompaniesWithRemovals} empresa(s)" });
             _rows.Add(new SummaryRow { Artefacto = "Dados da instalação", Seleccionados = data.InstallationItems.Count(i => i.IsSelected), Total = data.InstallationItems.Count,
-                Detalhe = "Priempre, perfis e parâmetros gerais" });
+                Detalhe = "Perfis, acessos e aplicações da instalação (JSON)" });
             _rows.Add(new SummaryRow { Artefacto = "Utilizadores", Seleccionados = users.Count, Total = data.Users.Count,
                 Detalhe = semCegid > 0 ? $"{semCegid} sem Cegid ID serão ignorados" : "Todos com Cegid ID" });
             _rows.Add(new SummaryRow { Artefacto = "Reportes customizados", Seleccionados = data.Reports.Count(r => r.IsSelected), Total = reportesDisp,
