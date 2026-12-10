@@ -70,7 +70,7 @@ namespace Interstellar.MigrationTool.WizardPages
             flow.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // uma linha com toda a altura do cartão (senão cresce e corta)
             flow.Controls.Add(Block("ORIGEM", _lblOrigem, _lblOrigemDetalhe), 0, 0);
             flow.Controls.Add(new ArrowPanel { Dock = DockStyle.Fill, Margin = new Padding(0) }, 1, 0);
-            flow.Controls.Add(Block("DESTINO (INTERSTELLAR)", _lblDestino, _lblDestinoDetalhe), 2, 0);
+            flow.Controls.Add(Block("DESTINO (CEGID NEO)", _lblDestino, _lblDestinoDetalhe), 2, 0);
             var flowHost = new Panel { Dock = DockStyle.Top, Height = 70, Padding = new Padding(0, 0, 0, 2), BackColor = Color.Silver };
             flowHost.Padding = new Padding(1);
             flowHost.Controls.Add(flow);

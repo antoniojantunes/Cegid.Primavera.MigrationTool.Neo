@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Windows.Forms;
 using DevExpress.XtraEditors;
@@ -28,12 +30,16 @@ namespace Interstellar.MigrationTool.Forms
         private RevisaoPage _pageRevisao;
         private ExecutarPage _pageExecutar;
 
+        // barra de passos no topo: título curto de cada página, pela mesma ordem do assistente
+        private readonly StepperBar _stepper = new StepperBar();
+        private readonly List<BaseWizardPage> _stepPages = new List<BaseWizardPage>();
+
         public MainForm()
         {
-            Text = "Migração para o Interstellar";
+            Text = "Migração para o Cegid Neo";
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(960, 720);
-            MinimumSize = new Size(960, 720);
+            ClientSize = new Size(960, 784);   // 720 do assistente + 64 da barra de passos
+            MinimumSize = new Size(960, 784);
             // Ícone Cegid: o do executável (ApplicationIcon) aparece na barra de aplicações e no título.
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch (Exception) { /* mantém o ícone por omissão */ }
@@ -58,8 +64,11 @@ namespace Interstellar.MigrationTool.Forms
             };
             _wizard.FinishClick += (s, e) => Close();
             _wizard.SelectedPageChanging += Wizard_SelectedPageChanging;
+            _wizard.SelectedPageChanged += (s, e) => UpdateStepper();
 
             Controls.Add(_wizard);
+            Controls.Add(_stepper); // adicionada depois: fica por cima (Dock = Top)
+            UpdateStepper();
 
             Shown += (s, e) => RebuildBanner();
             Resize += (s, e) => RebuildBanner();
@@ -80,7 +89,7 @@ namespace Interstellar.MigrationTool.Forms
             _pageWelcome = new WelcomeWizardPage
             {
                 Name = "wizardPageBemVindo",
-                Text = "Bem-vindo ao Assistente de Migração para o Interstellar",
+                Text = "Bem-vindo ao Assistente de Migração para o Cegid Neo",
                 IntroductionText = "Este assistente irá guiá-lo pelos passos necessários para migrar artefactos de uma " +
                                    "instalação local Primavera v10 (empresas, utilizadores, reportes e anexos) para uma " +
                                    "subscrição na Cloud." + Environment.NewLine + Environment.NewLine +
@@ -101,6 +110,25 @@ namespace Interstellar.MigrationTool.Forms
             });
 
             _pageExecutar.AllowBack = false; // a execução é um ponto sem retorno fácil
+
+            var steps = new (BaseWizardPage Page, string Title)[]
+            {
+                (_pageWelcome, "Início"),
+                (_pageAuth, "Autenticação local"),
+                (_pageSub, "Subscrição destino"),
+                (_pageArtefactos, "Artefactos"),
+                (_pageConformidade, "Conformidade"),
+                (_pageRevisao, "Revisão"),
+                (_pageExecutar, "Execução"),
+            };
+            _stepPages.AddRange(steps.Select(x => x.Page));
+            _stepper.SetSteps(steps.Select(x => x.Title));
+        }
+
+        private void UpdateStepper()
+        {
+            var index = _stepPages.IndexOf(_wizard.SelectedPage);
+            _stepper.Current = index < 0 ? 0 : index;
         }
 
         private void Wizard_SelectedPageChanging(object sender, WizardPageChangingEventArgs e)

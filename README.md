@@ -1,8 +1,8 @@
-﻿# Interstellar Migration Tool — versão desktop (.NET / DevExpress v21.2)
+﻿# Cegid Neo Migration Tool — versão desktop (.NET / DevExpress v21.2)
 
 Réplica em WinForms + DevExpress WinForms v21.2 do protótipo HTML
 `primavera-interstellar-migration.html`: assistente de 5 passos para migrar
-artefactos de uma instalação Primavera local para uma subscrição Interstellar
+artefactos de uma instalação Primavera local para uma subscrição Cegid Neo
 Cloud.
 
 ## Como abrir
@@ -65,7 +65,7 @@ Interstellar.MigrationTool/
   (`CompanyDependencyService`, equivalente a `refreshCompanyDependencies()`).
 - **Perfil obrigatório**: só o utilizador `administrador` passa a validação
   de perfil "Administrador de Sistema" na página de autenticação local.
-- **Subscrição única**: seleccionar uma subscrição Interstellar desmarca
+- **Subscrição única**: seleccionar uma subscrição Cegid Neo desmarca
   automaticamente as restantes (equivalente ao rádio-comportamento do HTML).
 
 ## Notas importantes / limitações assumidas
@@ -89,13 +89,13 @@ Interstellar.MigrationTool/
 - **Dados fictícios**: os mesmos dados de demonstração do protótipo HTML
   (3 empresas, 27 reportes, 8 pastas de anexos, 12 utilizadores).
 - **Migração simulada**: tal como no HTML, a execução não liga a nenhum
-  Primavera/Interstellar reais — apenas simula progresso e log.
+  Primavera/Cegid Neo reais — apenas simula progresso e log.
 
 ## Próximos passos sugeridos
 
 1. Abrir no Visual Studio e resolver quaisquer pequenos ajustes de API
    assinalados pelo IntelliSense/compilador (ver nota acima).
 2. Substituir `MigrationDataService` por chamadas reais à API local do
-   Primavera e à API do Cegid Account / Interstellar.
+   Primavera e à API do Cegid Account / Cegid Neo.
 3. Substituir os glyphs Unicode dos ícones por SVG icons reais da
    `DevExpress.Images.v21.2` (biblioteca de ícones do produto).

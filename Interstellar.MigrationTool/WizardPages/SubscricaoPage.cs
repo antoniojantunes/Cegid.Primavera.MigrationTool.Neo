@@ -16,7 +16,7 @@ using Interstellar.MigrationTool.Services;
 
 namespace Interstellar.MigrationTool.WizardPages
 {
-    /// <summary>Step 1 — Cegid Account authentication + destination Interstellar subscription selection.</summary>
+    /// <summary>Step 1 — Cegid Account authentication + destination Cegid Neo subscription selection.</summary>
     public class SubscricaoPage : WizardPage
     {
         private readonly MigrationSession _session;
@@ -31,7 +31,7 @@ namespace Interstellar.MigrationTool.WizardPages
             _session = session;
             Name = "wizardPageSubscricaoDestino";
             Text = "Subscrição destino";
-            DescriptionText = "Autentique-se com o Cegid Account e seleccione a subscrição Interstellar destino";
+            DescriptionText = "Autentique-se com o Cegid Account e seleccione a subscrição Cegid Neo destino";
 
             BuildLayout();
         }

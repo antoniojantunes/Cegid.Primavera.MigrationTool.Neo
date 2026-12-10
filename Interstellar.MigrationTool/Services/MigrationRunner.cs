@@ -70,7 +70,7 @@ namespace Interstellar.MigrationTool.Services
             _session = session;
         }
 
-        public static string DefaultFolder => @"C:\Temp\InterstellarMigration";
+        public static string DefaultFolder => @"C:\Temp\CegidNeoMigration";
 
         /// <summary>Resolve nomes de bases de dados e connection strings. Chamar na thread da interface.</summary>
         public void Prepare()
@@ -577,7 +577,7 @@ namespace Interstellar.MigrationTool.Services
             var sub = _session.SelectedSubscription;
             var manifest = new Dictionary<string, object>
             {
-                ["ferramenta"] = "Interstellar Migration Tool",
+                ["ferramenta"] = "Cegid Neo Migration Tool",
                 ["criadoEm"] = DateTime.Now.ToString("o"),
                 ["simulacao"] = true, // pasta de testes: mais tarde será um upload para a cloud
                 ["origem"] = new { linha = _session.Erp.LineName, instancia = _session.Erp.InstanceName, versao = _session.DetectedVersion, utilizador = _session.LocalUsername },

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
@@ -9,7 +9,7 @@ namespace Interstellar.MigrationTool.Services
     /// <summary>
     /// Mantém os artefactos da sessão do wizard. As listas de origem (empresas,
     /// instalação, utilizadores, reportes e anexos) são carregadas da instalação
-    /// Primavera v10 por <see cref="PrimaveraV10Service"/>; as subscrições Interstellar
+    /// Primavera v10 por <see cref="PrimaveraV10Service"/>; as subscrições Cegid Neo
     /// continuam a ser dados de demonstração até existir integração com o Cegid Account.
     /// </summary>
     public class MigrationDataService

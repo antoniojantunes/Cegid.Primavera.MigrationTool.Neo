@@ -144,6 +144,7 @@
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Controls\UiKit.cs" />
+    <Compile Include="Controls\StepperBar.cs" />
     <Compile Include="Controls\SimpleListCard.cs">
       <SubType>UserControl</SubType>
     </Compile>

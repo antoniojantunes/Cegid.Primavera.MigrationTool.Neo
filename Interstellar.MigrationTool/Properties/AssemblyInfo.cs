@@ -1,8 +1,8 @@
-using System.Reflection;
+﻿using System.Reflection;
 using System.Runtime.InteropServices;
 
-[assembly: AssemblyTitle("Interstellar Migration Tool")]
-[assembly: AssemblyDescription("Ferramenta de migração Primavera ERP -> Interstellar Cloud (DevExpress v21.2)")]
+[assembly: AssemblyTitle("Cegid Neo Migration Tool")]
+[assembly: AssemblyDescription("Ferramenta de migração Primavera ERP -> Cegid Neo (DevExpress v21.2)")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("Cegid")]
 [assembly: AssemblyProduct("Interstellar.MigrationTool")]

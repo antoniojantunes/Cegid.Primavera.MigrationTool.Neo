@@ -23,7 +23,7 @@ namespace Interstellar.MigrationTool.Services.Conformity
     {
         /// <summary>Nome único para a cópia de trabalho temporária.</summary>
         public static string WorkDatabaseName(string companyCode) =>
-            "INTERSTELLAR_WRK_" + new string((companyCode ?? "X").Where(char.IsLetterOrDigit).ToArray()) + "_" + DateTime.Now.ToString("yyyyMMddHHmmss");
+            "CEGIDNEO_WRK_" + new string((companyCode ?? "X").Where(char.IsLetterOrDigit).ToArray()) + "_" + DateTime.Now.ToString("yyyyMMddHHmmss");
 
         /// <summary>Restaura o backup como base de dados nova (a original nunca é tocada).</summary>
         public static void RestoreWorkCopy(string masterConnection, string backupFile, string workDatabase, CancellationToken ct)
